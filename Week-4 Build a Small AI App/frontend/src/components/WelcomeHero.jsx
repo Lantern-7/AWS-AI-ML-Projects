@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import ChatComposer from './ChatComposer';
 
 const STARTER_CARDS = [
   {
@@ -19,7 +20,7 @@ const STARTER_CARDS = [
   },
 ];
 
-export default function WelcomeHero({ onSelectPrompt }) {
+export default function WelcomeHero({ onSelectPrompt, isPending, onCancel }) {
   return (
     <div className="hero-container">
       <img src="/logo.png" alt="AASTU Crest" className="hero-logo" />
@@ -29,6 +30,13 @@ export default function WelcomeHero({ onSelectPrompt }) {
         Ask any question about grading, probation, appeals, or campus services. Every answer is
         grounded in the official handbook with page citations.
       </p>
+
+      <ChatComposer
+        variant="hero"
+        onSend={onSelectPrompt}
+        isPending={isPending}
+        onCancel={onCancel}
+      />
 
       <div className="starter-grid">
         {STARTER_CARDS.map((card) => (

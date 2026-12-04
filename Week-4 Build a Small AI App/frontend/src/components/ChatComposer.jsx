@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Send, Square } from 'lucide-react';
 
-export default function ChatComposer({ onSend, isPending, onCancel }) {
+export default function ChatComposer({ onSend, isPending, onCancel, variant = 'docked' }) {
   const [input, setInput] = useState('');
   const textareaRef = useRef(null);
 
@@ -41,7 +41,7 @@ export default function ChatComposer({ onSend, isPending, onCancel }) {
   };
 
   return (
-    <div className="composer-bar">
+    <div className={variant === 'hero' ? 'composer-hero' : 'composer-bar'}>
       <form onSubmit={handleSubmit} className="composer-form">
         <textarea
           ref={textareaRef}
@@ -62,6 +62,7 @@ export default function ChatComposer({ onSend, isPending, onCancel }) {
           </button>
         )}
       </form>
+      <p className="composer-hint">Enter to send · Shift+Enter for new line</p>
     </div>
   );
 }

@@ -109,7 +109,11 @@ export default function App() {
         <main className="chat-main">
           <div className="chat-scroll">
             {messages.length === 0 ? (
-              <WelcomeHero onSelectPrompt={handleSend} />
+              <WelcomeHero
+                onSelectPrompt={handleSend}
+                isPending={isPending}
+                onCancel={cancel}
+              />
             ) : (
               <div className="chat-thread">
                 {messages.map((msg) => {
@@ -133,11 +137,13 @@ export default function App() {
             )}
           </div>
 
-          <ChatComposer
-            onSend={handleSend}
-            isPending={isPending}
-            onCancel={cancel}
-          />
+          {messages.length > 0 && (
+            <ChatComposer
+              onSend={handleSend}
+              isPending={isPending}
+              onCancel={cancel}
+            />
+          )}
         </main>
       </div>
       <Toast />
