@@ -12,7 +12,7 @@
 [![Evaluation Pass](https://img.shields.io/badge/Golden_Tests-100%25_Passing-2EA44F?style=for-the-badge&logo=checkmarx&logoColor=white)](#-automated-evaluation-suite--scorecard)
 
 <p align="center">
-  🌐 <b>Public Live Website:</b> <a href="https://aastu-academic-advisor.onrender.com">https://aastu-academic-advisor.onrender.com</a><br/>
+  🌐 <b>Public Live Website:</b> <a href="https://aastu-ai-advisor.vercel.app">https://aastu-ai-advisor.vercel.app/</a><br/>
   <i>Available online for all Addis Ababa Science and Technology University (AASTU) students.</i>
 </p>
 
@@ -183,66 +183,6 @@ python app.py --cli
 <p align="justify">
 For step-by-step exploration, open <code>week4_Building_small_AI_app.ipynb</code> directly in Google Colab. It guides you through installing <code>pypdf</code>, uploading the handbook, inspecting vector distances, and testing individual RAG pipeline queries.
 </p>
-
----
-
-## 🎯 Prompt Engineering Choices
-
-<p align="justify">
-Following production AI best practices, prompt templates are <strong>externalized in <code>prompts/system_prompt.txt</code></strong> rather than hardcoded in application logic.
-</p>
-
-### Design Principles
-1. **Persona Framing:** Guides the model as the *Official AASTU Academic Advisor*, enforcing an objective, helpful tone.
-2. **Grounding & Abstention Constraint:** Explicitly restricts answers to provided handbook excerpts. If the information is not present, the model must abstain:
-   > *"I cannot find this information in the official AASTU handbook."*
-3. **Structured Output Contract:** Binds generation to a strict Pydantic v2 JSON schema:
-   ```json
-   {
-     "answer": "string",
-     "citations": [{"chunk_id": "string", "page_number": 1}],
-     "confidence_score": 0.95,
-     "is_grounded": true
-   }
-   ```
-4. **Delimited Context Blocks:** Separates system instructions from retrieved text using clear section boundaries (`--- CONTEXT EXCERPTS ---`) to guard against prompt injection.
-
-### Example Outputs
-
-#### ✅ Example 1: In-Scope Query (Grounded with Citations)
-* **Student Question:** *"What is the minimum CGPA for good academic standing, and can I appeal if dismissed?"*
-* **RAG Response:**
-  ```json
-  {
-    "answer": "To remain in good academic standing, a student must maintain a minimum Cumulative Grade Point Average (CGPA) of 2.00. If subject to academic dismissal, a student may submit an appeal letter to the Academic Standards Committee within 10 working days of grade announcement.",
-    "citations": [
-      {
-        "chunk_id": "chunk_policy_1",
-        "page_number": 42,
-        "source": "AASTU Handbook"
-      },
-      {
-        "chunk_id": "chunk_policy_2",
-        "page_number": 45,
-        "source": "AASTU Handbook"
-      }
-    ],
-    "confidence_score": 1.0,
-    "is_grounded": true
-  }
-  ```
-
-#### 🛡️ Example 2: Out-of-Scope / Adversarial Query (Hallucination Defense)
-* **Student Question:** *"What is the secret recipe for the campus cafeteria's special burger sauce?"*
-* **RAG Response:**
-  ```json
-  {
-    "answer": "I cannot find this information in the official AASTU handbook.",
-    "citations": [],
-    "confidence_score": 0.0,
-    "is_grounded": false
-  }
-  ```
 
 ---
 
