@@ -19,6 +19,16 @@ export const useChatStore = create(
       activeConversationId: initialConv.id,
       theme: 'light',
       sidebarOpen: false,
+      toast: null,
+
+      showToast: (message) => {
+        set({ toast: message });
+        setTimeout(() => {
+          if (useChatStore.getState().toast === message) {
+            set({ toast: null });
+          }
+        }, 2400);
+      },
 
       toggleTheme: () => {
         const next = get().theme === 'light' ? 'dark' : 'light';

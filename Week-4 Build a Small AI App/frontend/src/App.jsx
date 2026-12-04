@@ -7,6 +7,7 @@ import WelcomeHero from './components/WelcomeHero';
 import MessageBubble from './components/MessageBubble';
 import RagLoadingSkeleton from './components/RagLoadingSkeleton';
 import ChatComposer from './components/ChatComposer';
+import Toast from './components/Toast';
 
 export default function App() {
   const { data: health, isLoading: healthLoading } = useHealthStatus();
@@ -25,6 +26,7 @@ export default function App() {
     finishAssistantStream,
     removeMessage,
     addErrorMessage,
+    showToast,
   } = useChatStore();
 
   const activeConversation =
@@ -85,6 +87,7 @@ export default function App() {
 
       if (err.name === 'AbortError') {
         addErrorMessage('Request cancelled.');
+        showToast('Generation stopped');
       } else {
         addErrorMessage(err.message || 'Unable to reach the advisor server.');
       }
@@ -135,6 +138,7 @@ export default function App() {
           />
         </main>
       </div>
+      <Toast />
     </div>
   );
 }

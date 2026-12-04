@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
@@ -16,19 +17,29 @@ import { useChatStore } from '../store/useChatStore';
 
 export default function MessageBubble({ message, onRetry }) {
   const [copied, setCopied] = useState(false);
-  const { setMessageFeedback } = useChatStore();
+  const { setMessageFeedback, showToast } = useChatStore();
 
   if (message.role === 'user') {
     return (
-      <div className="user-row">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="user-row"
+      >
         <div className="user-bubble">{message.text}</div>
-      </div>
+      </motion.div>
     );
   }
 
   if (message.role === 'error') {
     return (
-      <div className="error-card">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="error-card"
+      >
         <div className="error-content">
           <AlertTriangle className="error-icon" />
           <p>{message.text}</p>
@@ -38,7 +49,7 @@ export default function MessageBubble({ message, onRetry }) {
             <RotateCcw className="btn-icon" /> Retry
           </button>
         )}
-      </div>
+      </motion.div>
     );
   }
 
@@ -51,6 +62,7 @@ export default function MessageBubble({ message, onRetry }) {
     const fullText = refs ? `${message.answer}\n\nSources: ${refs}` : message.answer;
     navigator.clipboard.writeText(fullText);
     setCopied(true);
+    showToast('Copied answer with citations');
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -58,7 +70,12 @@ export default function MessageBubble({ message, onRetry }) {
     confidencePct >= 75 ? 'high' : confidencePct >= 45 ? 'medium' : 'low';
 
   return (
-    <div className="assistant-card">
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22 }}
+      className="assistant-card"
+    >
       <div className="card-header">
         {message.isStreaming ? (
           <span className="stream-badge">Generating answer...</span>
@@ -138,6 +155,6 @@ export default function MessageBubble({ message, onRetry }) {
         </div>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

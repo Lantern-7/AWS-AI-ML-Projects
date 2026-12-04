@@ -9,8 +9,13 @@
 }
 
 body {
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .brand-title, .hero-title, .card-title {
+  font-family: "Outfit", "Inter", sans-serif;
+  letter-spacing: -0.015em;
 }
 
 /* Layout Shell */
@@ -94,10 +99,16 @@ body {
 .confidence-fill.high { @apply bg-emerald-500; }
 .confidence-fill.medium { @apply bg-amber-500; }
 .confidence-fill.low { @apply bg-red-500; }
-.confidence-value { @apply font-semibold text-slate-700 dark:text-slate-200; }
+.confidence-value { @apply font-mono font-semibold text-slate-700 dark:text-slate-200; font-family: "JetBrains Mono", monospace; }
 .rewritten-note { @apply mb-2.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-500 dark:bg-slate-800/70 dark:text-slate-400; }
 .rewritten-note span { @apply font-medium text-slate-700 dark:text-slate-200; }
-.markdown-body { @apply space-y-2 text-sm leading-relaxed text-slate-800 dark:text-slate-200 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5; }
+.markdown-body { @apply space-y-2.5 text-sm leading-7 text-slate-800 dark:text-slate-200 [&_h1]:mt-3 [&_h1]:text-base [&_h1]:font-bold [&_h2]:mt-3 [&_h2]:text-sm [&_h2]:font-bold [&_h3]:mt-2 [&_h3]:text-sm [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-5 [&_p]:mb-2 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5; }
+.markdown-body blockquote { @apply my-3 rounded-r-lg border-l-4 border-[#d4a017] bg-amber-50/60 px-3.5 py-2 text-slate-700 italic dark:bg-amber-950/20 dark:text-slate-300; }
+.markdown-body table { @apply my-3 block w-full overflow-x-auto border-collapse rounded-lg border border-slate-200 text-left text-xs dark:border-slate-700; }
+.markdown-body thead { @apply bg-slate-100 text-[#0d2340] dark:bg-slate-800 dark:text-amber-400; }
+.markdown-body th, .markdown-body td { @apply border-b border-slate-200 px-3 py-2 dark:border-slate-700; }
+.markdown-body tbody tr:nth-child(even) { @apply bg-slate-50/70 dark:bg-slate-800/40; }
+.markdown-body code { @apply rounded bg-slate-100 px-1.5 py-0.5 text-xs text-[#0d2340] dark:bg-slate-800 dark:text-amber-300; font-family: "JetBrains Mono", monospace; }
 .card-footer { @apply mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800; }
 .citation-group { @apply flex flex-wrap items-center gap-1.5; }
 .citation-pill { @apply inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300; }
@@ -126,3 +137,6 @@ body {
 .stop-btn { @apply flex h-9 items-center gap-1.5 rounded-xl bg-red-600 px-3 text-xs font-semibold text-white transition hover:bg-red-700; }
 .stop-icon { @apply h-3.5 w-3.5 fill-current; }
 .send-btn { @apply flex h-9 items-center gap-1.5 rounded-xl bg-[#0d2340] px-3.5 text-xs font-semibold text-white transition hover:bg-[#1a365d] disabled:cursor-not-allowed disabled:opacity-40; }
+
+/* Toast Notification */
+.toast-banner { @apply fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100; }
