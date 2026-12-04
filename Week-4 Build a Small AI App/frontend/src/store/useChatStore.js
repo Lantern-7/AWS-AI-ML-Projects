@@ -1,0 +1,147 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+function createEmptyConversation() {
+  return {
+    id: crypto.randomUUID(),
+    title: 'New Conversation',
+    createdAt: Date.now(),
+    messages: [],
+  };
+}
+
+const initialConv = createEmptyConversation();
+
+export const useChatStore = create(
+  persist(
+    (set, get) => ({
+      conversations: [initialConv],
+      activeConversationId: initialConv.id,
+      theme: 'light',
+      sidebarOpen: false,
+
+      toggleTheme: () => {
+        const next = get().theme === 'light' ? 'dark' : 'light';
+        document.documentElement.classList.toggle('dark', next === 'dark');
+        set({ theme: next });
+      },
+
+      toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+      setSidebarOpen: (open) => set({ sidebarOpen: open }),
+
+      createConversation: () => {
+        const conv = createEmptyConversation();
+        set((s) => ({
+          conversations: [conv, ...s.conversations],
+          activeConversationId: conv.id,
+        }));
+      },
+
+      selectConversation: (id) =>
+        set({
+          activeConversationId: id,
+        }),
+
+      deleteConversation: (id) =>
+        set((s) => {
+          const remaining = s.conversations.filter((c) => c.id !== id);
+          if (remaining.length === 0) {
+            const fresh = createEmptyConversation();
+            return { conversations: [fresh], activeConversationId: fresh.id };
+          }
+          const nextActive =
+            s.activeConversationId === id ? remaining[0].id : s.activeConversationId;
+          return { conversations: remaining, activeConversationId: nextActive };
+        }),
+
+      addUserMessage: (text) =>
+        set((s) => ({
+          conversations: s.conversations.map((conv) => {
+            if (conv.id !== s.activeConversationId) return conv;
+            const isFirst = conv.messages.length === 0;
+            const title = isFirst
+              ? text.length > 42
+                ? `${text.slice(0, 42)}...`
+                : text
+              : conv.title;
+            return {
+              ...conv,
+              title,
+              messages: [
+                ...conv.messages,
+                { id: crypto.randomUUID(), role: 'user', text, createdAt: Date.now() },
+              ],
+            };
+          }),
+        })),
+
+      addAssistantMessage: (ragResponse) =>
+        set((s) => ({
+          conversations: s.conversations.map((conv) => {
+            if (conv.id !== s.activeConversationId) return conv;
+            return {
+              ...conv,
+              messages: [
+                ...conv.messages,
+                {
+                  id: crypto.randomUUID(),
+                  role: 'assistant',
+                  ...ragResponse,
+                  feedback: null,
+                  createdAt: Date.now(),
+                },
+              ],
+            };
+          }),
+        })),
+
+      addErrorMessage: (errorText) =>
+        set((s) => ({
+          conversations: s.conversations.map((conv) => {
+            if (conv.id !== s.activeConversationId) return conv;
+            return {
+              ...conv,
+              messages: [
+                ...conv.messages,
+                {
+                  id: crypto.randomUUID(),
+                  role: 'error',
+                  text: errorText,
+                  createdAt: Date.now(),
+                },
+              ],
+            };
+          }),
+        })),
+
+      setMessageFeedback: (messageId, feedback) =>
+        set((s) => ({
+          conversations: s.conversations.map((conv) => {
+            if (conv.id !== s.activeConversationId) return conv;
+            return {
+              ...conv,
+              messages: conv.messages.map((m) =>
+                m.id === messageId
+                  ? { ...m, feedback: m.feedback === feedback ? null : feedback }
+                  : m
+              ),
+            };
+          }),
+        })),
+    }),
+    {
+      name: 'aastu-advisor-storage',
+      // Only persist conversations, active thread, and theme (not transient UI drawers)
+      partialize: (state) => ({
+        conversations: state.conversations,
+        activeConversationId: state.activeConversationId,
+        theme: state.theme,
+      }),
+      onRehydrateStorage: () => (state) => {
+        if (state?.theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      },
+    }
+  )
+);

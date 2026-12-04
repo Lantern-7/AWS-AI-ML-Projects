@@ -8,6 +8,7 @@ import os
 import sys
 import json
 import argparse
+import mimetypes
 import webbrowser
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from typing import List, Dict, Any
@@ -77,39 +78,72 @@ class RAGHTTPRequestHandler(SimpleHTTPRequestHandler):
 
     def _get_web_dir(self) -> str:
         candidates = [
+            os.path.join(CURRENT_DIR, "web", "dist"),
+            os.path.join(PARENT_DIR, "web", "dist"),
             os.path.join(CURRENT_DIR, "web"),
             os.path.join(PARENT_DIR, "web"),
-            os.path.join(CURRENT_DIR, "..", "web"),
         ]
-        return next((d for d in candidates if os.path.exists(d)), CURRENT_DIR)
+        for d in candidates:
+            if os.path.exists(os.path.join(d, "index.html")):
+                return d
+        return CURRENT_DIR
+
+    def _serve_file(self, file_path: str, content_type: str = None) -> None:
+        if not content_type:
+            content_type, _ = mimetypes.guess_type(file_path)
+            content_type = content_type or "application/octet-stream"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.end_headers()
+        with open(file_path, "rb") as f:
+            self.wfile.write(f.read())
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
 
     def do_GET(self):
-        """Serves index.html, logo.png, and favicon."""
+        """Serves /api/health, static React assets, logo.png, and index.html."""
+        clean_path = self.path.split("?", 1)[0]
+
+        if clean_path == "/api/health":
+            self._send_json({
+                "status": "ok",
+                "chunk_count": len(self.engine.vector_store.entries),
+                "model": self.engine.model_name,
+            })
+            return
+
         web_dir = self._get_web_dir()
 
-        # Serve index.html
-        if self.path in ["/", "/index.html"]:
-            html_path = os.path.join(web_dir, "index.html")
-            if os.path.exists(html_path):
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.end_headers()
-                with open(html_path, "rb") as f:
-                    self.wfile.write(f.read())
-                return
-
         # Serve logo / favicon
-        if self.path in ["/logo.png", "/favicon.ico"]:
-            logo_path = os.path.join(web_dir, "logo.png")
-            if os.path.exists(logo_path):
-                self.send_response(200)
-                self.send_header("Content-Type", "image/png")
-                self.end_headers()
-                with open(logo_path, "rb") as f:
-                    self.wfile.write(f.read())
+        if clean_path in ["/logo.png", "/favicon.ico"]:
+            for logo_path in [
+                os.path.join(web_dir, "logo.png"),
+                os.path.join(CURRENT_DIR, "web", "logo.png"),
+            ]:
+                if os.path.exists(logo_path):
+                    self._serve_file(logo_path, "image/png")
+                    return
+
+        # Serve built static files (e.g. /assets/...) safely
+        if clean_path != "/":
+            rel_path = clean_path.lstrip("/")
+            candidate = os.path.abspath(os.path.join(web_dir, rel_path))
+            if candidate.startswith(os.path.abspath(web_dir)) and os.path.isfile(candidate):
+                self._serve_file(candidate)
                 return
 
-        super().do_GET()
+        # Default / SPA fallback -> index.html
+        html_path = os.path.join(web_dir, "index.html")
+        if os.path.exists(html_path):
+            self._serve_file(html_path, "text/html; charset=utf-8")
+            return
+
+        self.send_error(404, "Not Found")
 
     def do_POST(self):
         """API Endpoint: /api/query."""

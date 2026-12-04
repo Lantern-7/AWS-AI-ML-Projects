@@ -28,11 +28,20 @@ class Citation(BaseModel):
     source: str = Field(default="AASTU Handbook", description="Document source name")
 
 
+class RetrievedChunk(BaseModel):
+    chunk_id: str
+    page_number: int
+    source: str = "AASTU Handbook"
+    text: str
+    similarity_score: float
+
+
 class RAGResponse(BaseModel):
     answer: str = Field(description="Direct, factual answer to the question")
     citations: List[Citation] = Field(default_factory=list, description="List of source citations")
     confidence_score: float = Field(ge=0.0, le=1.0, description="Confidence score between 0.0 and 1.0")
     is_grounded: bool = Field(description="True if the answer is directly supported by evidence")
+    retrieved_chunks: List[RetrievedChunk] = Field(default_factory=list, description="Retrieved source chunks")
 
 
 # ==========================================
@@ -42,6 +51,7 @@ class RAGEngine:
     def __init__(self, vector_store: SimpleVectorStore, prompt_path: Optional[str] = None):
         self.vector_store = vector_store
         self.api_key = vector_store.api_key
+        self.model_name = "gemini-flash-lite-latest"
         self.prompt_template = self._load_prompt_template(prompt_path)
 
     def _load_prompt_template(self, prompt_path: Optional[str]) -> str:
@@ -70,7 +80,7 @@ class RAGEngine:
         """Calls Gemini API requesting JSON structured output."""
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"gemini-flash-lite-latest:generateContent?key={self.api_key}"
+            f"{self.model_name}:generateContent?key={self.api_key}"
         )
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
@@ -116,6 +126,9 @@ class RAGEngine:
             try:
                 # Validate with Pydantic
                 validated_response = RAGResponse.model_validate_json(raw_json)
+                validated_response.retrieved_chunks = [
+                    RetrievedChunk(**c) for c in retrieved_chunks
+                ]
                 return validated_response
             except ValidationError as err:
                 if attempt < max_repair_attempts:
