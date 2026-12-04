@@ -84,6 +84,12 @@ export default function MessageBubble({ message, onRetry }) {
         </div>
       </div>
 
+      {message.rewritten_query && (
+        <p className="rewritten-note">
+          Understood as: <span>{message.rewritten_query}</span>
+        </p>
+      )}
+
       <div className="markdown-body">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.answer}</ReactMarkdown>
       </div>

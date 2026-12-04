@@ -23,11 +23,11 @@ export async function fetchHealth() {
  *   retrieved_chunks: Array<{chunk_id: string, page_number: number, source: string, text: string, similarity_score: number}>
  * }>}
  */
-export async function queryAdvisor({ question, signal }) {
+export async function queryAdvisor({ question, history = [], signal }) {
   const res = await fetch('/api/query', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, history }),
     signal,
   });
 

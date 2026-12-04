@@ -32,10 +32,18 @@ export default function App() {
   }, [messages.length, isPending]);
 
   const handleSend = async (question) => {
+    const history = messages
+      .filter((m) => m.role === 'user' || m.role === 'assistant')
+      .slice(-6)
+      .map((m) => ({
+        role: m.role,
+        text: m.role === 'user' ? m.text : m.answer,
+      }));
+
     setLastQuestion(question);
     addUserMessage(question);
     try {
-      const response = await ask(question);
+      const response = await ask({ question, history });
       addAssistantMessage(response);
     } catch (err) {
       if (err.name === 'AbortError') {

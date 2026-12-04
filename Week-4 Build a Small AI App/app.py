@@ -154,13 +154,14 @@ class RAGHTTPRequestHandler(SimpleHTTPRequestHandler):
             try:
                 data = json.loads(post_body.decode("utf-8"))
                 question = data.get("question", "").strip()
+                history = data.get("history", [])
 
                 if not question:
                     self._send_json({"error": "Empty question provided"}, status=400)
                     return
 
-                # Execute RAG query
-                response: RAGResponse = self.engine.query(question, top_k=5)
+                # Execute RAG query with multi-turn context
+                response: RAGResponse = self.engine.query(question, top_k=5, history=history)
                 self._send_json(response.model_dump())
 
             except Exception as e:

@@ -15,7 +15,7 @@ export function useAskAdvisor() {
   const abortControllerRef = useRef(null);
 
   const mutation = useMutation({
-    mutationFn: async (question) => {
+    mutationFn: async ({ question, history = [] }) => {
       // Cancel any previous in-flight request before starting a new one
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -24,7 +24,7 @@ export function useAskAdvisor() {
       abortControllerRef.current = controller;
 
       try {
-        return await queryAdvisor({ question, signal: controller.signal });
+        return await queryAdvisor({ question, history, signal: controller.signal });
       } finally {
         if (abortControllerRef.current === controller) {
           abortControllerRef.current = null;

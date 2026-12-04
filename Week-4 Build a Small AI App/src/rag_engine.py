@@ -42,6 +42,7 @@ class RAGResponse(BaseModel):
     confidence_score: float = Field(ge=0.0, le=1.0, description="Confidence score between 0.0 and 1.0")
     is_grounded: bool = Field(description="True if the answer is directly supported by evidence")
     retrieved_chunks: List[RetrievedChunk] = Field(default_factory=list, description="Retrieved source chunks")
+    rewritten_query: Optional[str] = Field(default=None, description="Standalone query rewritten from chat history")
 
 
 # ==========================================
@@ -96,13 +97,69 @@ class RAGEngine:
             raw_response = json.loads(resp.read().decode("utf-8"))
             return raw_response["candidates"][0]["content"]["parts"][0]["text"].strip()
 
-    def query(self, question: str, top_k: int = 3, max_repair_attempts: int = 2) -> RAGResponse:
+    def rewrite_query(self, question: str, history: Optional[List[Dict[str, str]]] = None) -> str:
+        """
+        Rewrites a follow-up question into a standalone search query using
+        the recent conversation history. Returns original question if no history.
+        """
+        if not history:
+            return question
+
+        recent_turns = history[-6:]
+        history_lines = []
+        for turn in recent_turns:
+            role_label = "Student" if turn.get("role") == "user" else "Advisor"
+            text = (turn.get("text") or "").strip()
+            if text:
+                history_lines.append(f"{role_label}: {text[:400]}")
+
+        if not history_lines:
+            return question
+
+        rewrite_prompt = (
+            "Rewrite the student's latest follow-up question into a clear, standalone search query "
+            "for the AASTU Student Academic Handbook. Resolve pronouns like 'it', 'that', or 'this' "
+            "using the conversation history. If the question is already standalone, return it unchanged. "
+            "Output ONLY the rewritten question text, nothing else.\n\n"
+            "CONVERSATION HISTORY:\n"
+            + "\n".join(history_lines)
+            + f"\n\nLATEST QUESTION:\n{question}\n\nSTANDALONE QUESTION:"
+        )
+
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{self.model_name}:generateContent?key={self.api_key}"
+        )
+        payload = {
+            "contents": [{"parts": [{"text": rewrite_prompt}]}],
+            "generationConfig": {"temperature": 0.0},
+        }
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+                rewritten = raw["candidates"][0]["content"]["parts"][0]["text"].strip()
+                return rewritten or question
+        except Exception:
+            return question
+
+    def query(
+        self,
+        question: str,
+        top_k: int = 3,
+        max_repair_attempts: int = 2,
+        history: Optional[List[Dict[str, str]]] = None,
+    ) -> RAGResponse:
         """
         Executes the full RAG pipeline:
-        Retrieve -> Augment -> Generate -> Pydantic Validation & Repair Loop.
+        Rewrite (if follow-up) -> Retrieve -> Augment -> Generate -> Pydantic Validation & Repair Loop.
         """
+        standalone_question = self.rewrite_query(question, history)
+
         # Step 1: RETRIEVE
-        retrieved_chunks = self.vector_store.search(question, top_k=top_k)
+        retrieved_chunks = self.vector_store.search(standalone_question, top_k=top_k)
 
         # Step 2: AUGMENT
         context_parts = []
@@ -116,7 +173,7 @@ class RAGEngine:
         full_prompt = (
             self.prompt_template
             .replace("{context}", context_str)
-            .replace("{question}", question)
+            .replace("{question}", standalone_question)
         )
 
         # Step 3 & 4: GENERATE with VALIDATION & REPAIR LOOP (Slide 6 & 13)
@@ -129,6 +186,8 @@ class RAGEngine:
                 validated_response.retrieved_chunks = [
                     RetrievedChunk(**c) for c in retrieved_chunks
                 ]
+                if standalone_question.strip().lower() != question.strip().lower():
+                    validated_response.rewritten_query = standalone_question
                 return validated_response
             except ValidationError as err:
                 if attempt < max_repair_attempts:

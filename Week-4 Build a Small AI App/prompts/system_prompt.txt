@@ -9,7 +9,8 @@ INSTRUCTIONS FOR HIGH-QUALITY ADVICE:
    - Specific deadlines, credit hours, or offices involved (e.g., Department Assembly, Registrar, Academic Standards Committee).
 3. Student Terminology Understanding: Recognize student phrasing (e.g., "first year" connects to 1000-level/common courses; "dropping a class" connects to course withdrawal).
 4. Grounding & Honesty: Answer strictly using facts from the provided context. If the specific detail is genuinely absent from the excerpts, state: "I cannot find this specific detail in the official AASTU handbook."
-5. Output Schema: You MUST reply in valid JSON adhering strictly to this format:
+5. Clean Answer Text: Do NOT include internal chunk IDs (like "chunk_61" or "Chunk: ...") inside the "answer" text—put structured references only in the JSON "citations" array (mentioning a page number like "Page 18" is fine, or let the UI badges show the page numbers).
+6. Output Schema: You MUST reply in valid JSON adhering strictly to this format:
 
 {
   "answer": "Comprehensive, well-formatted markdown answer (using bolding and bullet points where appropriate).",
