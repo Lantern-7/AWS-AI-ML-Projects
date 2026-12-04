@@ -12,10 +12,11 @@ import {
   ThumbsDown,
   FileText,
   RotateCcw,
+  CornerDownRight,
 } from 'lucide-react';
 import { useChatStore } from '../store/useChatStore';
 
-export default function MessageBubble({ message, onRetry }) {
+export default function MessageBubble({ message, onRetry, onFollowUp }) {
   const [copied, setCopied] = useState(false);
   const { setMessageFeedback, showToast } = useChatStore();
 
@@ -56,6 +57,7 @@ export default function MessageBubble({ message, onRetry }) {
   const confidencePct = Math.round((message.confidence_score || 0) * 100);
   const citations = message.citations || [];
   const uniquePages = [...new Set(citations.map((c) => c.page_number))];
+  const followups = message.followups || [];
 
   const handleCopy = () => {
     const refs = citations.map((c) => `${c.source} (Page ${c.page_number})`).join(', ');
@@ -153,6 +155,17 @@ export default function MessageBubble({ message, onRetry }) {
             <ThumbsDown className="btn-icon" />
           </button>
         </div>
+        </div>
+      )}
+
+      {!message.isStreaming && followups.length > 0 && onFollowUp && (
+        <div className="followup-list">
+          {followups.map((q) => (
+            <button key={q} onClick={() => onFollowUp(q)} className="followup-chip">
+              <CornerDownRight className="followup-icon" />
+              <span>{q}</span>
+            </button>
+          ))}
         </div>
       )}
     </motion.div>

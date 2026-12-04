@@ -69,6 +69,7 @@ export default function App() {
               is_grounded: event.is_grounded ?? true,
               retrieved_chunks: event.retrieved_chunks || [],
               rewritten_query: event.rewritten_query || null,
+              followups: event.followups || [],
             });
           }
         },
@@ -117,6 +118,7 @@ export default function App() {
                     <MessageBubble
                       key={msg.id}
                       message={msg}
+                      onFollowUp={!isPending ? handleSend : undefined}
                       onRetry={
                         msg.role === 'error' && lastQuestion
                           ? () => handleSend(lastQuestion)

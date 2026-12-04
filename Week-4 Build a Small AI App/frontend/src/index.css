@@ -119,6 +119,9 @@ h1, h2, h3, .brand-title, .hero-title, .card-title {
 .feedback-btn { @apply rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800; }
 .feedback-btn.up { @apply bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400; }
 .feedback-btn.down { @apply bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400; }
+.followup-list { @apply mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-slate-800; }
+.followup-chip { @apply inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs font-medium text-slate-700 transition hover:border-[#d4a017] hover:bg-amber-50/70 hover:text-[#0d2340] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-[#d4a017] dark:hover:text-white; }
+.followup-icon { @apply h-3.5 w-3.5 shrink-0 text-[#d4a017]; }
 
 /* Loading Skeleton */
 .loading-card { @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900; }

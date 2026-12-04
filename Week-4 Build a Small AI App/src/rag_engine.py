@@ -119,7 +119,8 @@ class RAGEngine:
         rewrite_prompt = (
             "Rewrite the student's latest follow-up question into a clear, standalone search query "
             "for the AASTU Student Academic Handbook. Resolve pronouns like 'it', 'that', or 'this' "
-            "using the conversation history. If the question is already standalone, return it unchanged. "
+            "using the conversation history. If the question is already standalone, return it EXACTLY unchanged. "
+            "NEVER shorten a complete question into a fragment; preserve all nouns, rules, and conditions. "
             "Output ONLY the rewritten question text, nothing else.\n\n"
             "CONVERSATION HISTORY:\n"
             + "\n".join(history_lines)
@@ -132,7 +133,7 @@ class RAGEngine:
         )
         payload = {
             "contents": [{"parts": [{"text": rewrite_prompt}]}],
-            "generationConfig": {"temperature": 0.0},
+            "generationConfig": {"temperature": 0.0, "maxOutputTokens": 150},
         }
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
@@ -141,7 +142,12 @@ class RAGEngine:
             with urllib.request.urlopen(req, timeout=15) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
                 rewritten = raw["candidates"][0]["content"]["parts"][0]["text"].strip()
-                return rewritten or question
+                # Guard against truncated or overly shortened rewrites
+                if not rewritten or len(rewritten.split()) < 4:
+                    return question
+                if len(question.split()) >= 6 and len(rewritten) < len(question) * 0.6:
+                    return question
+                return rewritten
         except Exception:
             return question
 
@@ -229,8 +235,16 @@ class RAGEngine:
         ]
         context_str = "\n\n".join(context_parts)
 
+        is_first_turn = not history
+        greeting_rule = (
+            "You may include a brief, warm one-sentence greeting at the start since this is the first message."
+            if is_first_turn
+            else "Do NOT greet the student or re-introduce yourself (never say 'Greetings!' or 'As the official Senior Academic Advisor AI...'). Start directly with the answer."
+        )
+
         stream_prompt = (
             "You are the official Senior Academic Advisor AI for Addis Ababa Science and Technology University (AASTU).\n"
+            f"{greeting_rule}\n"
             "Answer the student's question clearly using clean Markdown (bold headings, bullet points, or tables where helpful) "
             "strictly grounded in the handbook excerpts below.\n"
             "Do NOT output JSON, and do NOT include internal chunk IDs (like chunk_61). "
@@ -275,6 +289,7 @@ class RAGEngine:
         confidence = 0.25 if not_found else round(min(0.98, max(0.65, top_score + 0.15)), 2)
 
         citations = []
+        followups = []
         if not not_found:
             citations = [
                 {
@@ -284,6 +299,7 @@ class RAGEngine:
                 }
                 for c in retrieved_chunks[:3]
             ]
+            followups = self._generate_followups(standalone_question, full_answer, context_str)
 
         yield {
             "type": "done",
@@ -292,7 +308,41 @@ class RAGEngine:
             "is_grounded": not not_found,
             "retrieved_chunks": retrieved_chunks,
             "rewritten_query": rewritten,
+            "followups": followups,
         }
+
+    def _generate_followups(self, question: str, answer: str, context_str: str) -> List[str]:
+        """Generates 2-3 short follow-up questions grounded in the retrieved handbook context."""
+        prompt = (
+            "Based on the AASTU handbook excerpts and the answer just given, suggest 3 short, natural "
+            "follow-up questions a student might ask next. Only suggest questions answerable from the excerpts. "
+            "Output ONLY a JSON array of 3 strings, e.g. [\"Question 1?\", \"Question 2?\", \"Question 3?\"].\n\n"
+            f"QUESTION: {question}\n\nANSWER: {answer[:600]}\n\nEXCERPTS:\n{context_str[:2000]}"
+        )
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{self.model_name}:generateContent?key={self.api_key}"
+        )
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "responseMimeType": "application/json",
+                "temperature": 0.3,
+            },
+        }
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+                text = raw["candidates"][0]["content"]["parts"][0]["text"].strip()
+                items = json.loads(text)
+                if isinstance(items, list):
+                    return [str(q).strip() for q in items if str(q).strip()][:3]
+        except Exception:
+            pass
+        return []
 
 
 if __name__ == "__main__":
