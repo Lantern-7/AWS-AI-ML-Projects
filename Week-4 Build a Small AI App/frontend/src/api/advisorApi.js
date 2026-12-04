@@ -37,3 +37,50 @@ export async function queryAdvisor({ question, history = [], signal }) {
   }
   return data;
 }
+
+/**
+ * Streams a student question from POST /api/query/stream using SSE.
+ */
+export async function streamAdvisor({ question, history = [], signal, onEvent }) {
+  const res = await fetch('/api/query/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question, history }),
+    signal,
+  });
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || `Server error (${res.status})`);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split('\n\n');
+    buffer = events.pop() || '';
+
+    for (const block of events) {
+      for (const line of block.split('\n')) {
+        if (!line.startsWith('data:')) continue;
+        const jsonStr = line.slice(5).trim();
+        if (!jsonStr) continue;
+        const event = JSON.parse(jsonStr);
+        if (event.type === 'error') {
+          throw new Error(event.error || 'Streaming failed');
+        }
+        onEvent(event);
+        if (event.type === 'done') {
+          reader.cancel().catch(() => {});
+          return;
+        }
+      }
+    }
+  }
+}

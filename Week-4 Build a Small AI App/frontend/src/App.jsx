@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useAskAdvisor, useHealthStatus } from './hooks/useAdvisor';
+import { useStreamAdvisor, useHealthStatus } from './hooks/useAdvisor';
 import { useChatStore } from './store/useChatStore';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
@@ -10,7 +10,7 @@ import ChatComposer from './components/ChatComposer';
 
 export default function App() {
   const { data: health, isLoading: healthLoading } = useHealthStatus();
-  const { ask, isPending, cancel } = useAskAdvisor();
+  const { stream, isPending, cancel } = useStreamAdvisor();
   const [lastQuestion, setLastQuestion] = useState('');
   const bottomRef = useRef(null);
 
@@ -19,17 +19,24 @@ export default function App() {
     activeConversationId,
     createConversation,
     addUserMessage,
-    addAssistantMessage,
+    startAssistantStream,
+    appendStreamToken,
+    setStreamMeta,
+    finishAssistantStream,
+    removeMessage,
     addErrorMessage,
   } = useChatStore();
 
   const activeConversation =
     conversations.find((c) => c.id === activeConversationId) || conversations[0];
   const messages = activeConversation?.messages || [];
+  const lastMessage = messages[messages.length - 1];
+  const showSkeleton =
+    isPending && !(lastMessage?.role === 'assistant' && lastMessage?.answer);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, isPending]);
+  }, [messages.length, lastMessage?.answer, isPending]);
 
   const handleSend = async (question) => {
     const history = messages
@@ -42,10 +49,40 @@ export default function App() {
 
     setLastQuestion(question);
     addUserMessage(question);
+    const streamMsgId = startAssistantStream();
+
     try {
-      const response = await ask({ question, history });
-      addAssistantMessage(response);
+      await stream({
+        question,
+        history,
+        onEvent: (event) => {
+          if (event.type === 'meta') {
+            setStreamMeta(streamMsgId, { rewritten_query: event.rewritten_query });
+          } else if (event.type === 'token') {
+            appendStreamToken(streamMsgId, event.text);
+          } else if (event.type === 'done') {
+            finishAssistantStream(streamMsgId, {
+              citations: event.citations || [],
+              confidence_score: event.confidence_score ?? 0,
+              is_grounded: event.is_grounded ?? true,
+              retrieved_chunks: event.retrieved_chunks || [],
+              rewritten_query: event.rewritten_query || null,
+            });
+          }
+        },
+      });
     } catch (err) {
+      const currentMsg = useChatStore
+        .getState()
+        .conversations.find((c) => c.id === activeConversationId)
+        ?.messages.find((m) => m.id === streamMsgId);
+
+      if (!currentMsg?.answer) {
+        removeMessage(streamMsgId);
+      } else {
+        finishAssistantStream(streamMsgId, {});
+      }
+
       if (err.name === 'AbortError') {
         addErrorMessage('Request cancelled.');
       } else {
@@ -71,18 +108,21 @@ export default function App() {
               <WelcomeHero onSelectPrompt={handleSend} />
             ) : (
               <div className="chat-thread">
-                {messages.map((msg) => (
-                  <MessageBubble
-                    key={msg.id}
-                    message={msg}
-                    onRetry={
-                      msg.role === 'error' && lastQuestion
-                        ? () => handleSend(lastQuestion)
-                        : undefined
-                    }
-                  />
-                ))}
-                {isPending && <RagLoadingSkeleton />}
+                {messages.map((msg) => {
+                  if (msg.isStreaming && !msg.answer) return null;
+                  return (
+                    <MessageBubble
+                      key={msg.id}
+                      message={msg}
+                      onRetry={
+                        msg.role === 'error' && lastQuestion
+                          ? () => handleSend(lastQuestion)
+                          : undefined
+                      }
+                    />
+                  );
+                })}
+                {showSkeleton && <RagLoadingSkeleton />}
                 <div ref={bottomRef} />
               </div>
             )}

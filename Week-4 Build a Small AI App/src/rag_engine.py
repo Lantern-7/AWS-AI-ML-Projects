@@ -200,6 +200,100 @@ class RAGEngine:
                 else:
                     raise RuntimeError(f"RAG output failed validation after {max_repair_attempts} retries: {err}")
 
+    def stream_query(
+        self,
+        question: str,
+        top_k: int = 5,
+        history: Optional[List[Dict[str, str]]] = None,
+    ):
+        """
+        Streaming RAG pipeline yielding SSE-ready event dicts:
+        - {"type": "meta", "rewritten_query": ...}
+        - {"type": "token", "text": ...}
+        - {"type": "done", "citations": ..., "confidence_score": ..., "is_grounded": ..., "retrieved_chunks": ...}
+        """
+        standalone_question = self.rewrite_query(question, history)
+        rewritten = (
+            standalone_question
+            if standalone_question.strip().lower() != question.strip().lower()
+            else None
+        )
+        if rewritten:
+            yield {"type": "meta", "rewritten_query": rewritten}
+
+        retrieved_chunks = self.vector_store.search(standalone_question, top_k=top_k)
+
+        context_parts = [
+            f"[Page: {c['page_number']}]\n{c['text']}"
+            for c in retrieved_chunks
+        ]
+        context_str = "\n\n".join(context_parts)
+
+        stream_prompt = (
+            "You are the official Senior Academic Advisor AI for Addis Ababa Science and Technology University (AASTU).\n"
+            "Answer the student's question clearly using clean Markdown (bold headings, bullet points, or tables where helpful) "
+            "strictly grounded in the handbook excerpts below.\n"
+            "Do NOT output JSON, and do NOT include internal chunk IDs (like chunk_61). "
+            "If the answer is not in the excerpts, state: \"I cannot find this specific detail in the official AASTU handbook.\"\n\n"
+            f"CONTEXT EXCERPTS:\n{context_str}\n\nSTUDENT QUESTION:\n{standalone_question}"
+        )
+
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{self.model_name}:streamGenerateContent?alt=sse&key={self.api_key}"
+        )
+        payload = {
+            "contents": [{"parts": [{"text": stream_prompt}]}],
+            "generationConfig": {"temperature": 0.2},
+        }
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
+
+        full_answer_parts = []
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            for raw_line in resp:
+                line = raw_line.decode("utf-8", errors="ignore").strip()
+                if not line.startswith("data:"):
+                    continue
+                json_str = line[5:].strip()
+                if not json_str or json_str == "[DONE]":
+                    continue
+                try:
+                    chunk_data = json.loads(json_str)
+                    parts = chunk_data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                    for part in parts:
+                        text = part.get("text", "")
+                        if text:
+                            full_answer_parts.append(text)
+                            yield {"type": "token", "text": text}
+                except Exception:
+                    continue
+
+        full_answer = "".join(full_answer_parts).strip()
+        not_found = "cannot find this specific detail" in full_answer.lower()
+        top_score = retrieved_chunks[0]["similarity_score"] if retrieved_chunks else 0.0
+        confidence = 0.25 if not_found else round(min(0.98, max(0.65, top_score + 0.15)), 2)
+
+        citations = []
+        if not not_found:
+            citations = [
+                {
+                    "chunk_id": c["chunk_id"],
+                    "page_number": c["page_number"],
+                    "source": c.get("source", "AASTU Handbook"),
+                }
+                for c in retrieved_chunks[:3]
+            ]
+
+        yield {
+            "type": "done",
+            "citations": citations,
+            "confidence_score": confidence,
+            "is_grounded": not not_found,
+            "retrieved_chunks": retrieved_chunks,
+            "rewritten_query": rewritten,
+        }
+
 
 if __name__ == "__main__":
     print("=== Testing Full RAG Engine ===")

@@ -60,28 +60,34 @@ export default function MessageBubble({ message, onRetry }) {
   return (
     <div className="assistant-card">
       <div className="card-header">
-        <span className={message.is_grounded ? 'ground-badge grounded' : 'ground-badge unverified'}>
-          {message.is_grounded ? (
-            <>
-              <ShieldCheck className="badge-icon" /> Grounded in Handbook
-            </>
-          ) : (
-            <>
-              <AlertCircle className="badge-icon" /> Limited Evidence
-            </>
-          )}
-        </span>
+        {message.isStreaming ? (
+          <span className="stream-badge">Generating answer...</span>
+        ) : (
+          <span className={message.is_grounded ? 'ground-badge grounded' : 'ground-badge unverified'}>
+            {message.is_grounded ? (
+              <>
+                <ShieldCheck className="badge-icon" /> Grounded in Handbook
+              </>
+            ) : (
+              <>
+                <AlertCircle className="badge-icon" /> Limited Evidence
+              </>
+            )}
+          </span>
+        )}
 
-        <div className="confidence-group">
-          <span>Confidence</span>
-          <div className="confidence-track">
-            <div
-              className={`confidence-fill ${confidenceTier}`}
-              style={{ width: `${confidencePct}%` }}
-            />
+        {!message.isStreaming && (
+          <div className="confidence-group">
+            <span>Confidence</span>
+            <div className="confidence-track">
+              <div
+                className={`confidence-fill ${confidenceTier}`}
+                style={{ width: `${confidencePct}%` }}
+              />
+            </div>
+            <span className="confidence-value">{confidencePct}%</span>
           </div>
-          <span className="confidence-value">{confidencePct}%</span>
-        </div>
+        )}
       </div>
 
       {message.rewritten_query && (
@@ -92,9 +98,11 @@ export default function MessageBubble({ message, onRetry }) {
 
       <div className="markdown-body">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.answer}</ReactMarkdown>
+        {message.isStreaming && <span className="stream-cursor" />}
       </div>
 
-      <div className="card-footer">
+      {!message.isStreaming && (
+        <div className="card-footer">
         <div className="citation-group">
           {uniquePages.map((page) => (
             <span key={page} className="citation-pill">
@@ -128,7 +136,8 @@ export default function MessageBubble({ message, onRetry }) {
             <ThumbsDown className="btn-icon" />
           </button>
         </div>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

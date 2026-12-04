@@ -1,6 +1,6 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { fetchHealth, queryAdvisor } from '../api/advisorApi';
+import { fetchHealth, queryAdvisor, streamAdvisor } from '../api/advisorApi';
 
 export function useHealthStatus() {
   return useQuery({
@@ -45,4 +45,41 @@ export function useAskAdvisor() {
     isPending: mutation.isPending,
     cancel,
   };
+}
+
+export function useStreamAdvisor() {
+  const abortControllerRef = useRef(null);
+  const [isPending, setIsPending] = useState(false);
+
+  const stream = async ({ question, history = [], onEvent }) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    setIsPending(true);
+
+    try {
+      await streamAdvisor({
+        question,
+        history,
+        signal: controller.signal,
+        onEvent,
+      });
+    } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+      setIsPending(false);
+    }
+  };
+
+  const cancel = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+  };
+
+  return { stream, isPending, cancel };
 }

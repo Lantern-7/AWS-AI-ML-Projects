@@ -10,7 +10,7 @@ import json
 import argparse
 import mimetypes
 import webbrowser
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from typing import List, Dict, Any
 
 # Define base paths cleanly at module level
@@ -146,28 +146,55 @@ class RAGHTTPRequestHandler(SimpleHTTPRequestHandler):
         self.send_error(404, "Not Found")
 
     def do_POST(self):
-        """API Endpoint: /api/query."""
-        if self.path == "/api/query":
-            content_length = int(self.headers.get("Content-Length", 0))
-            post_body = self.rfile.read(content_length)
-            
-            try:
-                data = json.loads(post_body.decode("utf-8"))
-                question = data.get("question", "").strip()
-                history = data.get("history", [])
-
-                if not question:
-                    self._send_json({"error": "Empty question provided"}, status=400)
-                    return
-
-                # Execute RAG query with multi-turn context
-                response: RAGResponse = self.engine.query(question, top_k=5, history=history)
-                self._send_json(response.model_dump())
-
-            except Exception as e:
-                self._send_json({"error": str(e)}, status=500)
-        else:
+        """API Endpoints: /api/query and /api/query/stream."""
+        if self.path not in ["/api/query", "/api/query/stream"]:
             self.send_error(404, "Endpoint Not Found")
+            return
+
+        content_length = int(self.headers.get("Content-Length", 0))
+        post_body = self.rfile.read(content_length)
+
+        try:
+            data = json.loads(post_body.decode("utf-8"))
+            question = data.get("question", "").strip()
+            history = data.get("history", [])
+
+            if not question:
+                self._send_json({"error": "Empty question provided"}, status=400)
+                return
+
+            if self.path == "/api/query/stream":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "close")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.close_connection = True
+
+                for event in self.engine.stream_query(question, top_k=5, history=history):
+                    payload = f"data: {json.dumps(event)}\n\n".encode("utf-8")
+                    self.wfile.write(payload)
+                    self.wfile.flush()
+                return
+
+            # Non-streaming fallback endpoint
+            response: RAGResponse = self.engine.query(question, top_k=5, history=history)
+            self._send_json(response.model_dump())
+
+        except (BrokenPipeError, ConnectionResetError):
+            # Client cancelled / disconnected mid-stream
+            return
+        except Exception as e:
+            if self.path == "/api/query/stream":
+                try:
+                    err_payload = f"data: {json.dumps({'type': 'error', 'error': str(e)})}\n\n".encode("utf-8")
+                    self.wfile.write(err_payload)
+                    self.wfile.flush()
+                except Exception:
+                    pass
+            else:
+                self._send_json({"error": str(e)}, status=500)
 
     def _send_json(self, payload: Dict[str, Any], status: int = 200):
         self.send_response(status)
@@ -185,7 +212,7 @@ def run_web(engine: RAGEngine, port: int = None) -> None:
 
     RAGHTTPRequestHandler.engine = engine
     server_address = (host, server_port)
-    httpd = HTTPServer(server_address, RAGHTTPRequestHandler)
+    httpd = ThreadingHTTPServer(server_address, RAGHTTPRequestHandler)
 
     url = f"http://localhost:{server_port}"
     print("=" * 65)

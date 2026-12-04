@@ -95,6 +95,83 @@ export const useChatStore = create(
           }),
         })),
 
+      startAssistantStream: () => {
+        const msgId = crypto.randomUUID();
+        set((s) => ({
+          conversations: s.conversations.map((conv) => {
+            if (conv.id !== s.activeConversationId) return conv;
+            return {
+              ...conv,
+              messages: [
+                ...conv.messages,
+                {
+                  id: msgId,
+                  role: 'assistant',
+                  answer: '',
+                  citations: [],
+                  confidence_score: 0,
+                  is_grounded: true,
+                  isStreaming: true,
+                  feedback: null,
+                  createdAt: Date.now(),
+                },
+              ],
+            };
+          }),
+        }));
+        return msgId;
+      },
+
+      appendStreamToken: (messageId, text) =>
+        set((s) => ({
+          conversations: s.conversations.map((conv) => {
+            if (conv.id !== s.activeConversationId) return conv;
+            return {
+              ...conv,
+              messages: conv.messages.map((m) =>
+                m.id === messageId ? { ...m, answer: `${m.answer}${text}` } : m
+              ),
+            };
+          }),
+        })),
+
+      setStreamMeta: (messageId, meta) =>
+        set((s) => ({
+          conversations: s.conversations.map((conv) => {
+            if (conv.id !== s.activeConversationId) return conv;
+            return {
+              ...conv,
+              messages: conv.messages.map((m) =>
+                m.id === messageId ? { ...m, ...meta } : m
+              ),
+            };
+          }),
+        })),
+
+      finishAssistantStream: (messageId, finalData) =>
+        set((s) => ({
+          conversations: s.conversations.map((conv) => {
+            if (conv.id !== s.activeConversationId) return conv;
+            return {
+              ...conv,
+              messages: conv.messages.map((m) =>
+                m.id === messageId ? { ...m, ...finalData, isStreaming: false } : m
+              ),
+            };
+          }),
+        })),
+
+      removeMessage: (messageId) =>
+        set((s) => ({
+          conversations: s.conversations.map((conv) => {
+            if (conv.id !== s.activeConversationId) return conv;
+            return {
+              ...conv,
+              messages: conv.messages.filter((m) => m.id !== messageId),
+            };
+          }),
+        })),
+
       addErrorMessage: (errorText) =>
         set((s) => ({
           conversations: s.conversations.map((conv) => {
