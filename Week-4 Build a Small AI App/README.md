@@ -2,6 +2,8 @@
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Render.com-brightgreen?style=for-the-badge&logo=render)](https://aastu-academic-advisor.onrender.com)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![React + Vite](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61DAFB.svg)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Styling-Tailwind%20CSS-38B2AC.svg)](https://tailwindcss.com/)
 [![Gemini API](https://img.shields.io/badge/Google%20Gemini-Flash%20%26%20Embeddings-orange.svg)](https://aistudio.google.com/)
 [![Pydantic v2](https://img.shields.io/badge/Validation-Pydantic%20v2-green.svg)](https://docs.pydantic.dev/)
 [![Evaluation Pass](https://img.shields.io/badge/Golden%20Tests-100%25%20Passing-brightgreen.svg)]()
@@ -9,36 +11,44 @@
 > 🌐 **Public Live Website:** [https://aastu-academic-advisor.onrender.com](https://aastu-academic-advisor.onrender.com)  
 > *Available online for all Addis Ababa Science and Technology University (AASTU) students.*
 
-An end-to-end, production-grade **Retrieval-Augmented Generation (RAG)** system built to answer questions regarding official university academic handbooks, grading policies, graduation criteria, and dismissal appeal processes. It features sliding-window chunking, vector semantic search, externalized prompts, strict **Pydantic schema validation**, and an automated regression test suite.
+An end-to-end, production-grade **Retrieval-Augmented Generation (RAG)** system built to answer questions regarding official university academic handbooks, grading policies, course add/drop rules, and dismissal appeal processes. It combines **multi-turn query rewriting**, **real-time Server-Sent Events (SSE) streaming**, **dynamic follow-up suggestions**, **strict Pydantic schema validation**, and a modern **React + Tailwind CSS** web interface.
+
+---
+
+## ✨ Key Highlights
+
+- **Conversational Multi-Turn Query Rewriting**: Resolves follow-up questions (e.g., *"What if mine is below that?"*) using recent chat history before searching the vector store, with safety guards against truncated rewrites.
+- **Real-Time SSE Streaming (`POST /api/query/stream`)**: Streams Gemini responses live to the browser with an adaptive `requestAnimationFrame` token smoother, `AbortController` **Stop** support, and `ThreadingHTTPServer` concurrency.
+- **Dynamic Follow-Up Suggestions**: Automatically generates up to 3 handbook-grounded follow-up chips beneath completed answers.
+- **Modern React + Tailwind UI (`frontend/`)**:
+  - Clean landing-first experience with centered search, 3 urgent academic starter cards, and a landing-only footer.
+  - Collapsible **Topics & History** sidebar persisted locally in `localStorage` via **Zustand** (no student login required).
+  - **TanStack Query**, **Framer Motion** entrance transitions, toast notifications, Light/Dark mode, and rich Markdown rendering (**tables, blockquotes, lists**).
+  - One-click **Official Handbook PDF Download** (`GET /api/handbook`) from the header.
 
 ---
 
 ## 🏛️ System Architecture
 
 ```text
-[ 1. USER INTERFACE ]
-  Student Query: "What is the minimum CGPA?"
+[ 1. USER INTERFACE (React + Vite + Tailwind) ]
+  Student Query: "What if mine is below that?"
        │
-       ▼  (app.py / Web UI / CLI)
-[ 2. RETRIEVE ]
-  ├── Convert question to 3072-dim vector via Gemini Embeddings
-  ├── Calculate Cosine Similarity across cached handbook chunks
-  └── Retrieve Top-3 most relevant handbook excerpts (Page 42, 45, etc.)
-       │
-       ▼
-[ 3. AUGMENT ]
-  ├── Load prompt template from prompts/system_prompt.txt
-  └── Inject retrieved excerpts + strict Pydantic JSON schema
+       ▼  (POST /api/query/stream with recent chat history)
+[ 2. QUERY REWRITE & RETRIEVE (Python ThreadingHTTPServer) ]
+  ├── Rewrite follow-up -> "What happens if a student's CGPA is below 2.00?"
+  ├── Embed query via Gemini Embeddings (3072-dim) & Cosine Similarity search
+  └── Retrieve Top-K relevant handbook excerpts
        │
        ▼
-[ 4. GENERATE & VALIDATE ]
-  ├── Gemini Flash generates structured JSON response
-  ├── Pydantic validates: answer, citations, confidence_score, is_grounded
-  └── Automated Repair Loop: retries with error logs if JSON is malformed
+[ 3. STREAM & GROUND ]
+  ├── Stream Markdown tokens live via Gemini SSE (streamGenerateContent?alt=sse)
+  ├── Compute grounding status, calibrated confidence score & page citations
+  └── Generate up to 3 handbook-grounded follow-up suggestions
        │
        ▼
-[ 5. VERIFIED RESPONSE ]
-  Student receives: Answer + Grounded Badge + Page Citations
+[ 4. VERIFIED RESPONSE ]
+  Student receives: Live Streamed Answer + Grounded Badge + Confidence + Page Badges + Follow-ups
 ```
 
 ---
@@ -47,22 +57,33 @@ An end-to-end, production-grade **Retrieval-Augmented Generation (RAG)** system 
 
 ```text
 Week-4 Build a Small AI App/
-├── App/
-│   └── app.py                            # Production web server & interactive CLI
+├── app.py                                # ThreadingHTTPServer (/api/query, /api/query/stream, /api/health, /api/handbook) & CLI
 ├── Data/
 │   └── AASTU Student Academic Handbook.pdf # Official university knowledge base
 ├── eval/
 │   ├── golden_dataset.json               # Curated regression test suite
 │   └── run_eval.py                       # Automated evaluation runner & scorecard
+├── frontend/                             # React + Vite + Tailwind CSS source
+│   ├── src/
+│   │   ├── api/advisorApi.js             # Fetch + ReadableStream SSE client
+│   │   ├── components/                   # Header, Sidebar, WelcomeHero, ChatComposer, MessageBubble, Footer, Toast
+│   │   ├── hooks/useAdvisor.js           # TanStack Query + adaptive SSE stream buffer hook
+│   │   ├── store/useChatStore.js         # Persisted Zustand store (threads, theme, toasts)
+│   │   ├── App.jsx                       # Main application layout
+│   │   └── index.css                     # Tailwind CSS + Outfit/Inter/JetBrains Mono theme
+│   ├── index.html
+│   └── vite.config.js                    # Builds into ../web/dist and proxies /api in dev
 ├── prompts/
 │   └── system_prompt.txt                 # Externalized prompt template & JSON schema
 ├── src/
 │   ├── document_loader.py                # PDF parser & sliding-window chunker
 │   ├── vector_store.py                   # Embedding generation, similarity & disk cache
-│   └── rag_engine.py                     # Full RAG pipeline with Pydantic repair loop
+│   ├── vector_cache/                     # Pre-indexed handbook_embeddings.json
+│   └── rag_engine.py                     # Query rewriting, streaming SSE & Pydantic validation loop
 ├── web/
-│   ├── index.html                        # AASTU-branded single-page application UI
-│   └── logo.png                          # Official AASTU university crest & favicon
+│   ├── dist/                             # Pre-built React production bundle served by app.py
+│   ├── index.html                        # Legacy static fallback
+│   └── logo.png                          # Official AASTU university crest
 ├── week4_Building_small_AI_app.ipynb     # Interactive Google Colab development notebook
 ├── week4_Building_small_AI_app.py        # Exported experimental development script
 ├── .env.example                          # Environment variable configuration template
@@ -97,17 +118,28 @@ GEMINI_API_KEY=AIzaSyYourActualKeyHere
 ```
 
 ### 4. Running the Local Web App
+Because `web/dist/` is pre-built, a single command serves both the Python RAG API and the React UI:
 ```bash
 python app.py
 ```
 * Your default browser will automatically open to `http://localhost:8000`.
 
-### 5. Running in Interactive CLI Mode
+### 5. Frontend Development Mode (Optional)
+If you want to edit the React UI with hot-reload:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+* Open `http://localhost:5173` (while `python app.py` runs in another terminal).
+* Run `npm run build` inside `frontend/` to update `web/dist/` for production.
+
+### 6. Running in Interactive CLI Mode
 ```bash
 python app.py --cli
 ```
 
-### 6. Interactive Google Colab Notebook
+### 7. Interactive Google Colab Notebook
 For step-by-step exploration, open `week4_Building_small_AI_app.ipynb` directly in Google Colab. It guides you through installing `pypdf`, uploading the handbook, inspecting vector distances, and testing individual RAG pipeline queries.
 
 ---
@@ -201,7 +233,8 @@ python eval/run_eval.py
 
 ---
 
-## 🔮 Future Roadmap (Week 5 Production RAG)
+## 🔮 Roadmap (Production RAG)
+* [x] **Multi-Turn Query Rewriting & SSE Streaming**: Context-aware follow-ups with real-time token streaming and dynamic follow-up chips.
 * [ ] **Hybrid Search**: Combine dense vector retrieval with BM25 keyword matching for exact numerical policy lookups.
 * [ ] **Cross-Encoder Reranking**: Implement a second-stage reranker to score candidate passages before prompt injection.
 * [ ] **AWS Cloud Deployment**: Migrate backend to AWS App Runner / Amazon Bedrock.
