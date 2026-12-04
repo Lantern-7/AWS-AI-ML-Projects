@@ -15,13 +15,18 @@ export default function Header({ health, healthLoading, onNewSearch }) {
           <Menu className="btn-icon" />
         </button>
 
-        <div className="brand-group">
+        <button
+          type="button"
+          onClick={onNewSearch}
+          className="brand-btn"
+          title="Go to homepage"
+        >
           <img src="/logo.png" alt="AASTU Logo" className="brand-logo" />
           <div>
             <h1 className="brand-title">AASTU Academic AI Advisor</h1>
             <p className="brand-subtitle">Official Student Handbook RAG Assistant</p>
           </div>
-        </div>
+        </button>
       </div>
 
       <div className="header-actions">
@@ -33,7 +38,7 @@ export default function Header({ health, healthLoading, onNewSearch }) {
           {healthLoading ? (
             <span>Connecting...</span>
           ) : health ? (
-            <span>Online • {health.chunk_count} chunks</span>
+            <span>Online</span>
           ) : (
             <span className="status-offline">Offline</span>
           )}

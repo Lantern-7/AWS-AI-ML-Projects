@@ -34,6 +34,8 @@ export default function WelcomeHero({ onSelectPrompt, isPending, onCancel }) {
         onCancel={onCancel}
       />
 
+      <p className="starter-label">Frequently asked questions</p>
+
       <div className="starter-grid">
         {STARTER_CARDS.map((card) => (
           <button

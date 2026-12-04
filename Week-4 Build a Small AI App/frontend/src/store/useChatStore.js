@@ -39,13 +39,18 @@ export const useChatStore = create(
       toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
       setSidebarOpen: (open) => set({ sidebarOpen: open }),
 
-      createConversation: () => {
-        const conv = createEmptyConversation();
-        set((s) => ({
-          conversations: [conv, ...s.conversations],
-          activeConversationId: conv.id,
-        }));
-      },
+      createConversation: () =>
+        set((s) => {
+          const existingEmpty = s.conversations.find((c) => c.messages.length === 0);
+          if (existingEmpty) {
+            return { activeConversationId: existingEmpty.id };
+          }
+          const conv = createEmptyConversation();
+          return {
+            conversations: [conv, ...s.conversations],
+            activeConversationId: conv.id,
+          };
+        }),
 
       selectConversation: (id) =>
         set({

@@ -53,8 +53,15 @@ export default function ChatComposer({ onSend, isPending, onCancel, variant = 'd
           className="composer-input"
         />
         {isPending ? (
-          <button type="button" onClick={onCancel} className="stop-btn">
+          <button
+            type="button"
+            onClick={onCancel}
+            title="Stop response generation"
+            aria-label="Stop response generation"
+            className="stop-btn"
+          >
             <Square className="stop-icon" /> Stop
+            <span className="stop-tooltip">Stop response generation</span>
           </button>
         ) : (
           <button type="submit" disabled={!input.trim()} className="send-btn">
