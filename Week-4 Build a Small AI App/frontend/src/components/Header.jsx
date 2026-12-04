@@ -1,4 +1,4 @@
-import { Menu, Plus, Sun, Moon, Database } from 'lucide-react';
+import { Menu, Plus, Sun, Moon, Database, Download } from 'lucide-react';
 import { useChatStore } from '../store/useChatStore';
 
 export default function Header({ health, healthLoading, onNewSearch }) {
@@ -43,6 +43,16 @@ export default function Header({ health, healthLoading, onNewSearch }) {
             <span className="status-offline">Offline</span>
           )}
         </div>
+
+        <a
+          href="/api/handbook"
+          download="AASTU_Student_Academic_Handbook.pdf"
+          title="Download Official AASTU Student Handbook (PDF)"
+          className="new-btn"
+        >
+          <Download className="btn-icon" />
+          <span className="btn-label">Handbook</span>
+        </a>
 
         <button onClick={onNewSearch} className="new-btn">
           <Plus className="btn-icon" />

@@ -117,6 +117,26 @@ class RAGHTTPRequestHandler(SimpleHTTPRequestHandler):
             })
             return
 
+        if clean_path == "/api/handbook":
+            for pdf_path in [
+                os.path.join(CURRENT_DIR, "Data", "AASTU Student Academic Handbook.pdf"),
+                os.path.join(PARENT_DIR, "Data", "AASTU Student Academic Handbook.pdf"),
+            ]:
+                if os.path.isfile(pdf_path):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/pdf")
+                    self.send_header(
+                        "Content-Disposition",
+                        'attachment; filename="AASTU_Student_Academic_Handbook.pdf"',
+                    )
+                    self.send_header("Content-Length", str(os.path.getsize(pdf_path)))
+                    self.end_headers()
+                    with open(pdf_path, "rb") as f:
+                        self.wfile.write(f.read())
+                    return
+            self.send_error(404, "Handbook PDF not found")
+            return
+
         web_dir = self._get_web_dir()
 
         # Serve logo / favicon

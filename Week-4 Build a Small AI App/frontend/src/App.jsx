@@ -7,6 +7,7 @@ import WelcomeHero from './components/WelcomeHero';
 import MessageBubble from './components/MessageBubble';
 import RagLoadingSkeleton from './components/RagLoadingSkeleton';
 import ChatComposer from './components/ChatComposer';
+import Footer from './components/Footer';
 import Toast from './components/Toast';
 
 export default function App() {
@@ -137,7 +138,9 @@ export default function App() {
             )}
           </div>
 
-          {messages.length > 0 && (
+          {messages.length === 0 ? (
+            <Footer />
+          ) : (
             <ChatComposer
               onSend={handleSend}
               isPending={isPending}
