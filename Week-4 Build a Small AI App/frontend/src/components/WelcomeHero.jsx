@@ -11,12 +11,8 @@ const STARTER_CARDS = [
     question: 'How do I appeal an academic dismissal and what is the deadline?',
   },
   {
-    title: 'Library Hours',
-    question: 'What are the university library opening hours and entry rules?',
-  },
-  {
-    title: 'Campus Recreation',
-    question: 'Who is allowed to use the university gymnasium and sports fields?',
+    title: 'Course Add / Drop',
+    question: 'What is the deadline and procedure for adding or dropping a course?',
   },
 ];
 

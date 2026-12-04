@@ -49,7 +49,7 @@ export default function ChatComposer({ onSend, isPending, onCancel, variant = 'd
           value={input}
           onChange={handleInput}
           onKeyDown={handleKeyDown}
-          placeholder="Ask about CGPA, probation, appeals, library... (Ctrl+K)"
+          placeholder="Ask here..."
           className="composer-input"
         />
         {isPending ? (
@@ -62,7 +62,6 @@ export default function ChatComposer({ onSend, isPending, onCancel, variant = 'd
           </button>
         )}
       </form>
-      <p className="composer-hint">Enter to send · Shift+Enter for new line</p>
     </div>
   );
 }
