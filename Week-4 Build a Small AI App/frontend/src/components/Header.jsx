@@ -48,13 +48,13 @@ export default function Header({ health, healthLoading, onNewSearch }) {
           href="/api/handbook"
           download="AASTU_Student_Academic_Handbook.pdf"
           title="Download Official AASTU Student Handbook (PDF)"
-          className="new-btn"
+          className="new-btn desktop-only"
         >
           <Download className="btn-icon" />
           <span className="btn-label">Handbook</span>
         </a>
 
-        <button onClick={onNewSearch} className="new-btn">
+        <button onClick={onNewSearch} className="new-btn desktop-only">
           <Plus className="btn-icon" />
           <span className="btn-label">New Search</span>
         </button>

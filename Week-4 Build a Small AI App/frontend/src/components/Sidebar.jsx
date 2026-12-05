@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { X, Plus, MessageSquare, Trash2, BookOpen } from 'lucide-react';
+import { X, Plus, MessageSquare, Trash2, BookOpen, Download } from 'lucide-react';
 import { useChatStore } from '../store/useChatStore';
 
 const QUICK_TOPICS = [
@@ -112,6 +112,17 @@ export default function Sidebar({ onQuickAsk }) {
                   })}
                 </div>
               </div>
+            </div>
+
+            <div className="sidebar-footer">
+              <a
+                href="/api/handbook"
+                download="AASTU_Student_Academic_Handbook.pdf"
+                className="handbook-btn"
+              >
+                <Download className="btn-icon" />
+                <span>Download Handbook (PDF)</span>
+              </a>
             </div>
           </motion.aside>
         </>
