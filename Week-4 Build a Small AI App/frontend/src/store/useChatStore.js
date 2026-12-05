@@ -17,7 +17,7 @@ export const useChatStore = create(
     (set, get) => ({
       conversations: [initialConv],
       activeConversationId: initialConv.id,
-      theme: 'light',
+      theme: 'dark',
       sidebarOpen: false,
       toast: null,
 
@@ -230,9 +230,8 @@ export const useChatStore = create(
         theme: state.theme,
       }),
       onRehydrateStorage: () => (state) => {
-        if (state?.theme === 'dark') {
-          document.documentElement.classList.add('dark');
-        }
+        const activeTheme = state?.theme ?? 'dark';
+        document.documentElement.classList.toggle('dark', activeTheme === 'dark');
       },
     }
   )
