@@ -19,7 +19,7 @@ h1, h2, h3, .brand-title, .hero-title, .card-title {
 }
 
 /* Layout Shell */
-.app-shell { @apply flex h-screen flex-col overflow-hidden bg-slate-50 dark:bg-slate-950; }
+.app-shell { @apply flex h-screen flex-col overflow-hidden bg-slate-50 dark:bg-slate-950; height: 100dvh; }
 .app-body { @apply relative flex flex-1 overflow-hidden; }
 .chat-main { @apply flex flex-1 flex-col overflow-hidden; }
 .chat-scroll { @apply flex-1 overflow-y-auto px-4 py-6; }
@@ -154,3 +154,80 @@ h1, h2, h3, .brand-title, .hero-title, .card-title {
 .footer-disclaimer { @apply leading-relaxed; }
 .footer-links { @apply flex shrink-0 items-center gap-2 font-semibold; }
 .footer-link { @apply inline-flex cursor-pointer items-center rounded-lg bg-[#0d2340] px-3 py-1.5 text-xs text-white transition hover:bg-[#1a365d] dark:bg-[#d4a017] dark:text-[#0d2340] dark:hover:bg-amber-400; }
+
+/* Mobile Phone Comfort & Touch Targets */
+@media (max-width: 640px) {
+  .app-header {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .brand-logo {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .brand-title {
+    font-size: 0.875rem;
+  }
+
+  .icon-btn,
+  .new-btn {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+    justify-content: center;
+  }
+
+  .chat-scroll {
+    padding: 1rem 0.75rem;
+  }
+
+  .hero-container {
+    padding: 1.25rem 0.25rem;
+  }
+
+  .hero-logo {
+    width: 4rem;
+    height: 4rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .hero-title {
+    font-size: 1.375rem;
+    line-height: 1.3;
+  }
+
+  .hero-subtitle {
+    margin-bottom: 1.25rem;
+    font-size: 0.85rem;
+  }
+
+  .starter-card {
+    padding: 0.875rem;
+  }
+
+  .user-bubble {
+    max-width: 90%;
+  }
+
+  .assistant-card {
+    padding: 1rem;
+  }
+
+  .composer-input {
+    /* 16px prevents iOS Safari from auto-zooming on focus */
+    font-size: 1rem;
+  }
+
+  .composer-bar {
+    padding: 0.5rem 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .app-footer {
+    padding: 0.75rem 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .followup-chip {
+    width: 100%;
+    min-height: 2.25rem;
+  }
+}
